@@ -115,57 +115,74 @@ const healthTone: Record<string, string> = {
 
 export function CRMConsole() {
   return (
-    <div className="space-y-5">
-      <Hero
-        eyebrow={[{ icon: Users, text: "Revenue desk" }, { icon: Target, text: "Q1 attainment 78%" }]}
-        title="CRM Workspace"
-        subtitle="Pipeline, accounts, contacts and revenue intelligence — one collaborative spreadsheet."
-        actions={[{ label: "New deal", icon: Plus }, { label: "Import", icon: Download }]}
-      />
+    <div className="space-y-4 pb-6">
+      <header className="flex flex-col gap-3 border-b border-border/70 pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Users className="h-3.5 w-3.5 text-primary" />
+            <span className="font-semibold uppercase tracking-wide text-muted-foreground">Revenue operations</span>
+            <span className="h-1 w-1 rounded-full bg-border" />
+            <span className="text-muted-foreground">Q1 attainment <span className="font-semibold text-foreground">78%</span></span>
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight">CRM Workspace</h1>
+            <Badge variant="outline" className="font-normal">Sales</Badge>
+          </div>
+          <p className="mt-1 text-sm text-muted-foreground">Pipeline, accounts and customer relationships.</p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Button variant="outline" size="sm">
+            <Download className="mr-1.5 h-3.5 w-3.5" /> Import
+          </Button>
+          <Button size="sm">
+            <Plus className="mr-1.5 h-3.5 w-3.5" /> New deal
+          </Button>
+        </div>
+      </header>
+
       <KpiStrip kpis={crmKpis} />
 
-      {/* Stage funnel */}
-      <Card className="border-border/60">
-        <CardContent className="p-4">
-          <SectionHeader title="Pipeline by stage" desc="Drag deals between stages" right={
-            <Badge variant="outline" className="font-normal">{crmDeals.length * 12} open</Badge>
-          }/>
-          <div className="mt-3 grid grid-cols-2 md:grid-cols-5 gap-2">
-            {crmStages.map((s) => (
-              <div key={s.name} className="rounded-lg border border-border/60 bg-card p-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold uppercase tracking-wider">{s.name}</span>
-                  <span className={`h-2 w-2 rounded-full ${s.tone}`} />
-                </div>
-                <div className="mt-1 text-lg font-bold tabular-nums">{s.value}</div>
-                <div className="text-[11px] text-muted-foreground">{s.count} deals</div>
+      <section aria-label="Pipeline by stage" className="space-y-3">
+        <SectionHeader
+          title="Pipeline by stage"
+          desc="Opportunity value and volume across your sales cycle"
+          right={<Badge variant="outline" className="font-normal tabular-nums">60 open</Badge>}
+        />
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {crmStages.map((s) => (
+            <div key={s.name} className="min-w-0 rounded-md border border-border/70 bg-card px-3 py-2.5 transition-colors hover:bg-accent/20">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex min-w-0 items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${s.tone}`} />
+                  <span className="truncate">{s.name}</span>
+                </span>
+                <span className="text-xs tabular-nums text-muted-foreground">{s.count}</span>
               </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+              <div className="mt-1.5 text-lg font-semibold tabular-nums">{s.value}</div>
+              <div className="text-[11px] text-muted-foreground">opportunity value</div>
+            </div>
+          ))}
+        </div>
+      </section>
 
-      {/* Spreadsheet table */}
-      <Card className="border-border/60">
-        <CardContent className="p-4">
-          <SectionHeader
-            title="Open opportunities"
-            right={
-              <div className="flex items-center gap-1.5">
-                <Badge variant="outline" className="font-normal border-dashed cursor-pointer"><Filter className="mr-1 h-3 w-3" />Stage</Badge>
-                <Badge variant="outline" className="font-normal border-dashed cursor-pointer"><Filter className="mr-1 h-3 w-3" />Owner</Badge>
-                <Badge variant="outline" className="font-normal border-dashed cursor-pointer"><Filter className="mr-1 h-3 w-3" />Close date</Badge>
-              </div>
-            }
-          />
-          <div className="mt-3 overflow-x-auto">
+      <Card className="overflow-hidden rounded-lg border-border/70 shadow-sm">
+        <CardContent className="p-0">
+          <div className="flex flex-col gap-3 border-b border-border/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <SectionHeader title="Open opportunities" desc="Active deals requiring sales follow-through" />
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge variant="outline" className="border-dashed font-normal"><Filter className="mr-1 h-3 w-3" />Stage</Badge>
+              <Badge variant="outline" className="border-dashed font-normal"><Filter className="mr-1 h-3 w-3" />Owner</Badge>
+              <Badge variant="outline" className="border-dashed font-normal"><Filter className="mr-1 h-3 w-3" />Close date</Badge>
+            </div>
+          </div>
+          <div className="overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/40 hover:bg-muted/40">
                   <TableHead>Account</TableHead>
-                  <TableHead>Decision maker</TableHead>
+                  <TableHead className="hidden xl:table-cell">Decision maker</TableHead>
                   <TableHead>Stage</TableHead>
-                  <TableHead>Health</TableHead>
+                  <TableHead className="hidden lg:table-cell">Health</TableHead>
                   <TableHead>Owner</TableHead>
                   <TableHead>Close</TableHead>
                   <TableHead className="text-right">Value</TableHead>
@@ -173,25 +190,25 @@ export function CRMConsole() {
               </TableHeader>
               <TableBody>
                 {crmDeals.map((d) => (
-                  <TableRow key={d.co} className="cursor-pointer">
+                  <TableRow key={d.co}>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <div className="grid h-7 w-7 place-items-center rounded-md bg-accent text-[10px] font-bold text-accent-foreground">
+                        <div className="grid h-8 w-8 shrink-0 place-items-center rounded-md bg-accent text-[10px] font-bold text-accent-foreground">
                           {d.co.slice(0, 2).toUpperCase()}
                         </div>
-                        <span className="text-sm font-medium">{d.co}</span>
+                        <span className="text-sm font-medium leading-tight">{d.co}</span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-sm">{d.dm}</TableCell>
+                    <TableCell className="hidden text-sm xl:table-cell">{d.dm}</TableCell>
                     <TableCell><Badge variant="secondary" className="font-normal">{d.stage}</Badge></TableCell>
-                    <TableCell><Badge variant="outline" className={`capitalize font-normal ${healthTone[d.health]}`}>{d.health}</Badge></TableCell>
+                    <TableCell className="hidden lg:table-cell"><Badge variant="outline" className={`capitalize font-normal ${healthTone[d.health]}`}>{d.health}</Badge></TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1.5">
                         <Avatar className="h-5 w-5"><AvatarFallback className="text-[9px] bg-primary/15 text-primary">{d.owner.split(" ").map((p) => p[0]).join("")}</AvatarFallback></Avatar>
                         <span className="text-xs">{d.owner.split(" ")[0]}</span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">{d.close}</TableCell>
+                    <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{d.close}</TableCell>
                     <TableCell className="text-right tabular-nums font-semibold">{d.value}</TableCell>
                   </TableRow>
                 ))}
@@ -201,8 +218,8 @@ export function CRMConsole() {
         </CardContent>
       </Card>
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2 border-border/60">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
+        <Card className="rounded-lg border-border/70">
           <CardContent className="p-4">
             <SectionHeader title="Forecast vs target" />
             <div className="mt-3"><MiniBarChart data={[42, 56, 64, 78, 92, 112, 138]} labels={["W1","W2","W3","W4","W5","W6","W7"]}/></div>
