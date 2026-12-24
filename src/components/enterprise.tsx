@@ -360,22 +360,42 @@ export function ApprovalsList({ items }: { items: Approval[] }) {
 export function MiniBarChart({
   data,
   labels,
+  showValues = false,
+  accessibleLabel,
 }: {
   data: number[];
   labels?: string[];
+  showValues?: boolean;
+  accessibleLabel?: string;
 }) {
   const max = Math.max(...data, 1);
+  const chartDescription = accessibleLabel ?? `Bar chart values: ${data
+    .map((value, i) => `${labels?.[i] ?? `item ${i + 1}`}, ${value}`)
+    .join("; ")}`;
   return (
-    <div className="rounded-xl border border-border/60 bg-card p-4">
-      <div className="flex items-end gap-1.5 h-32">
+    <div
+      role="img"
+      aria-label={chartDescription}
+      className="rounded-xl border border-border/60 bg-card p-3 sm:p-4"
+    >
+      <div className="flex h-36 items-stretch gap-1.5 sm:h-40 sm:gap-2">
         {data.map((v, i) => (
-          <div key={i} className="flex flex-1 flex-col items-center gap-1">
-            <div
-              className="w-full rounded-t bg-gradient-to-t from-primary/40 to-primary"
-              style={{ height: `${(v / max) * 100}%` }}
-            />
+          <div key={i} className="flex h-full min-w-0 flex-1 flex-col items-center gap-1">
+            {showValues && (
+              <span className="h-4 shrink-0 text-[10px] leading-4 tabular-nums text-muted-foreground">
+                {v}
+              </span>
+            )}
+            <div className="flex min-h-0 w-full flex-1 items-end overflow-hidden border-b border-border/60">
+              <div
+                className="w-full min-h-[3px] rounded-t-sm bg-linear-to-t from-primary/40 to-primary"
+                style={{ height: `${Math.max(v > 0 ? 4 : 0, (v / max) * 100)}%` }}
+              />
+            </div>
             {labels?.[i] && (
-              <span className="text-[10px] text-muted-foreground">{labels[i]}</span>
+              <span className="h-4 w-full shrink-0 truncate text-center text-[10px] leading-4 text-muted-foreground">
+                {labels[i]}
+              </span>
             )}
           </div>
         ))}

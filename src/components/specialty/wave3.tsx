@@ -10,7 +10,7 @@
  */
 import { Link } from "@tanstack/react-router";
 import {
-  Activity, AlertTriangle, Archive, ArrowRight, ArrowUpRight, Award, BadgeCheck, Bell,
+  Activity, AlertTriangle, Archive, ArrowDownRight, ArrowRight, ArrowUpRight, Award, BadgeCheck, Bell,
   BookOpen, Bot, Building, Calendar, Check, ChevronRight, CircleDot, ClipboardList, Cloud,
   Command, CreditCard, Database, DollarSign, Download, ExternalLink, Eye, FileBarChart,
   FileCheck, FileText, Filter, Flag, Folder, Gauge, GitBranch, Globe2, Hash, Headphones,
@@ -94,6 +94,57 @@ function Shell({ children }: { children: any }) {
   return <div className="space-y-4">{children}</div>;
 }
 
+function ExecutiveKpiStrip({ kpis }: { kpis: Kpi[] }) {
+  return (
+    <section aria-label="Executive KPIs" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      {kpis.map((kpi) => {
+        const tone =
+          kpi.tone === "up"
+            ? "text-success"
+            : kpi.tone === "down"
+              ? "text-destructive"
+              : "text-muted-foreground";
+        const TrendIcon = kpi.tone === "down" ? ArrowDownRight : ArrowUpRight;
+
+        return (
+          <Card key={kpi.label} className="min-w-0 border-border/60">
+            <CardContent className="p-3 sm:p-4">
+              <div className="flex min-w-0 items-center justify-between gap-2">
+                <p className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {kpi.label}
+                </p>
+                {kpi.delta && (
+                  <span className={`inline-flex shrink-0 items-center gap-0.5 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-semibold tabular-nums ${tone}`}>
+                    <TrendIcon aria-hidden="true" className="h-3 w-3" />
+                    {kpi.delta}
+                  </span>
+                )}
+              </div>
+              <div className="mt-3 flex min-w-0 items-end justify-between gap-2 sm:mt-4">
+                <div className="min-w-0">
+                  <p className="truncate text-[23px] font-bold leading-none tracking-tight tabular-nums sm:text-2xl">
+                    {kpi.value}
+                  </p>
+                  {kpi.hint && (
+                    <p className="mt-2 truncate text-[10px] text-muted-foreground sm:text-[11px]">
+                      {kpi.hint}
+                    </p>
+                  )}
+                </div>
+                {kpi.spark && (
+                  <div aria-hidden="true" className="shrink-0">
+                    <Sparkline data={kpi.spark} tone={kpi.tone} width={64} height={26} />
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })}
+    </section>
+  );
+}
+
 /* =========================================================
    1. Executive Dashboard — SAP Analytics Cloud Executive Board
    ========================================================= */
@@ -118,12 +169,17 @@ export function ExecutiveConsole() {
         subtitle="Real-time view of ARR, retention, profitability and strategic OKRs across the enterprise."
         actions={[{ label: "Export board pack", icon: Download }, { label: "Schedule review", icon: Calendar }]}
       />
-      <KpiStrip kpis={kpis} />
+      <ExecutiveKpiStrip kpis={kpis} />
       <div className="grid lg:grid-cols-3 gap-3">
         <Card className="lg:col-span-2">
           <CardContent className="p-4 space-y-3">
             <SectionHeader title="Quarterly performance" desc="ARR by segment · TTM" right={<Badge variant="outline">Q4 FY24</Badge>} />
-            <MiniBarChart data={[18,22,28,31,35,38,42,46,48]} labels={["Q1","Q2","Q3","Q4","Q1","Q2","Q3","Q4","Q1"]} />
+            <MiniBarChart
+              data={[18,22,28,31,35,38,42,46,48]}
+              labels={["Q1","Q2","Q3","Q4","Q1","Q2","Q3","Q4","Q1"]}
+              showValues
+              accessibleLabel="Quarterly ARR trend in millions: 18, 22, 28, 31, 35, 38, 42, 46, and 48."
+            />
             <div className="grid grid-cols-3 gap-3 pt-2">
               {[
                 { l: "Enterprise", v: "$28.1M", s: "+14%" },
