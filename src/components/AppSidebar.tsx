@@ -25,6 +25,7 @@ import { SYSTEM_IDENTITY } from "@/lib/system-identity";
 import { usePermissions } from "@/lib/use-permissions";
 import { useAuth } from "@/lib/auth";
 import { explainAllModules, visibilitySummary } from "@/lib/sidebar-debug";
+import { moduleForPath } from "@/lib/module-resolver";
 
 const GROUP_STATE_KEY = "vala.sidebar.groups.v1";
 const DEBUG_KEY = "vala.sidebar.debug.v1";
@@ -88,12 +89,12 @@ export function AppSidebar() {
 
   const grouped = useMemo(() => {
     return groups
-      .map((g) => ({ group: g, items: filtered.filter((m) => m.group === g) }))
+      .map((g) => ({ group: g, items: filtered.filter((m) => m.group === g && m.url !== "/super-admin" && m.url !== "/admin") }))
       .filter((g) => g.items.length > 0);
   }, [filtered]);
 
-  const isActive = (url: string) =>
-    pathname === url || pathname.startsWith(url + "/");
+  const activeModule = moduleForPath(pathname);
+  const isActive = (url: string) => activeModule?.url === url;
 
   const isGroupOpen = (group: string, items: { url: string }[]) => {
     if (q) return true;
@@ -165,7 +166,7 @@ export function AppSidebar() {
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     asChild
-                    isActive={isActive("/master")}
+                    isActive={isActive("/admin")}
                     tooltip="Operations"
                   >
                     <Link to={"/admin" as any}>

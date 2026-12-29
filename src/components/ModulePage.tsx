@@ -1,4 +1,5 @@
-import { Link } from "@tanstack/react-router";
+import { Link, getRouteApi } from "@tanstack/react-router";
+import { recordPage } from "@/lib/record-view";
 import {
   ArrowLeft,
   Bell,
@@ -165,6 +166,9 @@ function mockApprovals(_m: ModuleItem): Approval[] {
 /* ------------------------ ModulePage ------------------------ */
 
 export function ModulePage({ module }: { module: ModuleItem }) {
+  const route = getRouteApi("/$");
+  const search = route.useSearch();
+  const navigate = route.useNavigate();
   const Icon = module.icon;
   const actions = useModuleActions(module.url);
   const key = module.url.replace(/^\/+/, "").split("/")[0];
@@ -172,6 +176,7 @@ export function ModulePage({ module }: { module: ModuleItem }) {
   const allow = (a: string) => actions.includes(a as never);
   const kpis = mockKpis(module);
   const rows = mockRows(module);
+  const view = recordPage(rows, search.recordQuery ?? "", search.recordStatus ?? "", search.recordSort ?? "", search.recordPage ?? 1);
   const activity = mockActivity(module);
   const approvals = mockApprovals(module);
 
@@ -332,16 +337,22 @@ export function ModulePage({ module }: { module: ModuleItem }) {
         <TabsContent value="records" className="mt-4 space-y-3">
           <FilterBar
             placeholder={`Search ${module.title.toLowerCase()}…`}
-            chips={["Status", "Owner", "Date range", "Tag"]}
+            chips={["active", "pending", "review", "draft", "archived"]}
+            query={search.recordQuery ?? ""}
+            activeChip={search.recordStatus ?? ""}
+            onSearch={(value) => { void navigate({ search: (prev) => ({ ...prev, recordQuery: value, recordPage: 1 }), replace: true }); }}
+            onChip={(value) => { void navigate({ search: (prev) => ({ ...prev, recordStatus: value, recordPage: 1 }) }); }}
+            onView={() => { void navigate({ search: (prev) => ({ ...prev, recordSort: prev.recordSort === "name" ? "" : "name", recordPage: 1 }) }); }}
           />
-          <RecordsTable rows={rows} />
+          <RecordsTable rows={view.rows} />
+          {!view.total && <p className="py-6 text-center text-sm text-muted-foreground">No records match these filters.</p>}
           <div className="flex items-center justify-between text-xs text-muted-foreground px-1">
-            <span>Showing 1–{rows.length} of 1,248</span>
+            <span>Showing {view.total ? (view.current - 1) * 3 + 1 : 0}–{Math.min(view.current * 3, view.total)} of {view.total} · Preview records</span>
             <div className="flex items-center gap-1">
-              <Button variant="outline" size="sm" className="h-7 px-2 text-xs">
+              <Button variant="outline" size="sm" className="h-7 px-2 text-xs" disabled={view.current <= 1} onClick={() => { void navigate({ search: (prev) => ({ ...prev, recordPage: view.current - 1 }) }); }}>
                 Previous
               </Button>
-              <Button variant="outline" size="sm" className="h-7 px-2 text-xs">
+              <Button variant="outline" size="sm" className="h-7 px-2 text-xs" disabled={view.current >= view.pages} onClick={() => { void navigate({ search: (prev) => ({ ...prev, recordPage: view.current + 1 }) }); }}>
                 Next
               </Button>
             </div>

@@ -17,10 +17,12 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { roleConfigs, modulesForGroups } from "@/lib/role-config";
 import { useAuth, type AppRole } from "@/lib/auth";
 import { usePermissions } from "@/lib/use-permissions";
+import { ui, UI_EVENTS } from "@/lib/ui-bus";
+import { useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
 import {
   ActivityFeed,
   ApprovalsList,
@@ -65,6 +67,11 @@ export function RoleDashboard({ role: forcedRole }: { role?: AppRole }) {
   const { canAccessModule } = usePermissions();
   const role = forcedRole ?? primaryRole;
   const cfg = roleConfigs[role] ?? roleConfigs.user;
+  const navigate = useNavigate();
+  const openWorkspace = (path: string) => {
+    if (canAccessModule(path)) void navigate({ to: path as never });
+    else toast.error("This workspace is not available to your current role.");
+  };
   const grouped = modulesForGroups(cfg.groups)
     .map((g) => ({ ...g, items: g.items.filter((m) => canAccessModule(m.url)) }))
     .filter((g) => g.items.length > 0);
@@ -99,17 +106,14 @@ export function RoleDashboard({ role: forcedRole }: { role?: AppRole }) {
             <div className="flex flex-col items-stretch gap-2 w-full sm:w-80">
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-primary-foreground/75" />
-                <Input
-                  placeholder="Jump to anything…  (⌘K)"
-                  className="h-10 border-primary-foreground/20 bg-primary-foreground/15 pl-9 text-primary-foreground placeholder:text-primary-foreground/75"
-                />
+                <Button variant="outline" className="w-full justify-start h-10 border-primary-foreground/20 bg-primary-foreground/15 pl-9 text-primary-foreground" onClick={() => ui.emit(UI_EVENTS.openCommand)}>Jump to anything…  (⌘K)</Button>
               </div>
               <div className="flex gap-2">
-                <Button size="sm" variant="secondary" className="flex-1">
+                <Button size="sm" variant="secondary" className="flex-1" onClick={() => ui.emit(UI_EVENTS.openQuickCreate)}>
                   <Plus className="mr-1.5 h-3.5 w-3.5" />
                   New
                 </Button>
-                <Button size="sm" variant="secondary" className="flex-1">
+                <Button size="sm" variant="secondary" className="flex-1" onClick={() => openWorkspace("/notifications")}>
                   <Bell className="mr-1.5 h-3.5 w-3.5" />
                   Alerts
                 </Button>
@@ -206,10 +210,10 @@ export function RoleDashboard({ role: forcedRole }: { role?: AppRole }) {
       {/* Quick actions */}
       <QuickActions
         actions={[
-          { label: "Create record", hint: "Any module", icon: Plus },
-          { label: "Run automation", hint: "Workflow engine", icon: Zap },
-          { label: "Approve queue", hint: `${sampleApprovals.length} pending`, icon: ClipboardList },
-          { label: "Invite teammate", hint: "Send role-based access", icon: Users },
+          { label: "Create record", hint: "Choose a workspace", icon: Plus, onClick: () => ui.emit(UI_EVENTS.openQuickCreate) },
+          { label: "Run automation", hint: "Open workflow engine", icon: Zap, onClick: () => openWorkspace("/automation") },
+          { label: "Approve queue", hint: "Open approvals workspace", icon: ClipboardList, onClick: () => openWorkspace("/approvals") },
+          { label: "Invite teammate", hint: "Not connected yet", icon: Users },
         ]}
       />
 
@@ -225,11 +229,9 @@ export function RoleDashboard({ role: forcedRole }: { role?: AppRole }) {
                 {items.length} module{items.length === 1 ? "" : "s"} in this category
               </div>
             </div>
-            <Button asChild variant="ghost" size="sm" className="h-7 text-xs">
-              <Link to={"/" as any}>
+            <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => ui.emit(UI_EVENTS.openCommand)}>
                 Browse all
                 <ArrowUpRight className="ml-1 h-3 w-3" />
-              </Link>
             </Button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">

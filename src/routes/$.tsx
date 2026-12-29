@@ -118,6 +118,12 @@ const specialty: Record<string, ComponentType> = {
 };
 
 export const Route = createFileRoute("/$")({
+  validateSearch: (search: Record<string, unknown>): { recordQuery?: string; recordStatus?: string; recordSort?: string; recordPage?: number } => ({
+    ...(typeof search["recordQuery"] === "string" ? { recordQuery: search["recordQuery"] } : {}),
+    ...(typeof search["recordStatus"] === "string" ? { recordStatus: search["recordStatus"] } : {}),
+    ...(typeof search["recordSort"] === "string" ? { recordSort: search["recordSort"] } : {}),
+    ...(typeof search["recordPage"] === "number" && Number.isFinite(search["recordPage"]) ? { recordPage: search["recordPage"] } : {}),
+  }),
   head: () => ({
     meta: [
       { title: "Enterprise Module Workspace — SaaS Vala" },

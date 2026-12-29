@@ -1,4 +1,5 @@
-import { type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -139,37 +140,51 @@ export function SectionHeader({
 export function FilterBar({
   placeholder = "Search records…",
   chips = [],
+  query = "",
+  onSearch,
+  activeChip,
+  onChip,
+  onView,
 }: {
   placeholder?: string;
   chips?: string[];
+  query?: string;
+  onSearch?: (value: string) => void;
+  activeChip?: string;
+  onChip?: (value: string) => void;
+  onView?: () => void;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-card p-2">
       <div className="relative flex-1 min-w-[200px]">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-        <Input placeholder={placeholder} className="h-8 pl-8 bg-transparent border-0 focus-visible:ring-0" />
+        <Input aria-label={placeholder} placeholder={placeholder} value={query} onChange={(e) => onSearch?.(e.target.value)} disabled={!onSearch} title={onSearch ? undefined : "Search is not connected for this section yet."} className="h-8 pl-8 bg-transparent border-0" />
       </div>
       <div className="flex flex-wrap gap-1.5">
         {chips.map((c) => (
-          <Badge
+          <Button
             key={c}
-            variant="outline"
-            className="h-6 cursor-pointer border-dashed font-normal hover:bg-accent"
+            variant={activeChip === c ? "secondary" : "outline"}
+            size="sm"
+            disabled={!onChip}
+            aria-pressed={activeChip === c}
+            onClick={() => onChip?.(activeChip === c ? "" : c)}
+            className="h-6 border-dashed font-normal capitalize"
           >
             <Filter className="mr-1 h-3 w-3" />
             {c}
-          </Badge>
+          </Button>
         ))}
       </div>
       <div className="ml-auto flex items-center gap-1">
-        <Button variant="ghost" size="sm" className="h-8 px-2 text-xs">
+        <Button variant="ghost" size="sm" className="h-8 px-2 text-xs" onClick={onView} disabled={!onView} title="Toggle alphabetical order">
           <SlidersHorizontal className="mr-1 h-3.5 w-3.5" />
           View
         </Button>
-        <Button variant="outline" size="sm" className="h-8 px-2 text-xs">
+        <Button variant="outline" size="sm" className="h-8 px-2 text-xs" disabled title="Export is not connected for this section yet.">
           Export
         </Button>
-        <Button size="sm" className="h-8 px-3 text-xs">
+        <Button size="sm" className="h-8 px-3 text-xs" disabled title="Creation is not connected for this section yet.">
           New
         </Button>
       </div>
@@ -197,8 +212,23 @@ const statusStyles: globalThis.Record<string, string> = {
 };
 
 export function RecordsTable({ rows }: { rows: RecordRow[] }) {
+  const [selected, setSelected] = useState<RecordRow | null>(null);
   return (
     <div className="rounded-xl border border-border/60 bg-card overflow-hidden">
+      <Dialog open={selected !== null} onOpenChange={(open) => { if (!open) setSelected(null); }}>
+        <DialogContent>
+          <DialogTitle>{selected?.name ?? "Record details"}</DialogTitle>
+          <DialogDescription>Read-only details from the current workspace list.</DialogDescription>
+          {selected && <dl className="grid grid-cols-2 gap-3 text-sm">
+            <dt className="text-muted-foreground">Record ID</dt><dd>{selected.id}</dd>
+            <dt className="text-muted-foreground">Status</dt><dd className="capitalize">{selected.status}</dd>
+            <dt className="text-muted-foreground">Owner</dt><dd>{selected.owner}</dd>
+            <dt className="text-muted-foreground">Updated</dt><dd>{selected.updated}</dd>
+            <dt className="text-muted-foreground">Amount</dt><dd>{selected.amount ?? "—"}</dd>
+            <dt className="text-muted-foreground">Tag</dt><dd>{selected.tag ?? "—"}</dd>
+          </dl>}
+        </DialogContent>
+      </Dialog>
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/40 hover:bg-muted/40">
@@ -212,7 +242,7 @@ export function RecordsTable({ rows }: { rows: RecordRow[] }) {
         </TableHeader>
         <TableBody>
           {rows.map((r) => (
-            <TableRow key={r.id} className="cursor-pointer">
+            <TableRow key={r.id}>
               <TableCell>
                 <div className="flex items-center gap-2.5">
                   <div className="grid h-7 w-7 place-items-center rounded-md bg-accent text-[10px] font-bold text-accent-foreground">
@@ -250,7 +280,7 @@ export function RecordsTable({ rows }: { rows: RecordRow[] }) {
                 {r.amount ?? "—"}
               </TableCell>
               <TableCell>
-                <Button variant="ghost" size="icon" className="h-7 w-7">
+                <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={`View ${r.name}`} onClick={() => setSelected(r)}>
                   <MoreHorizontal className="h-4 w-4" />
                 </Button>
               </TableCell>
@@ -318,8 +348,22 @@ export interface Approval {
 }
 
 export function ApprovalsList({ items }: { items: Approval[] }) {
+  const [selected, setSelected] = useState<Approval | null>(null);
   return (
     <div className="rounded-xl border border-border/60 bg-card">
+      <Dialog open={selected !== null} onOpenChange={(open) => { if (!open) setSelected(null); }}>
+        <DialogContent>
+          <DialogTitle>{selected?.title ?? "Review request"}</DialogTitle>
+          <DialogDescription>Review the displayed request details. No approval decision is submitted from this read-only view.</DialogDescription>
+          {selected && <dl className="grid grid-cols-2 gap-3 text-sm">
+            <dt className="text-muted-foreground">Requester</dt><dd>{selected.requester}</dd>
+            <dt className="text-muted-foreground">Request ID</dt><dd>{selected.id}</dd>
+            <dt className="text-muted-foreground">Age</dt><dd>{selected.age}</dd>
+            <dt className="text-muted-foreground">Amount</dt><dd>{selected.amount ?? "—"}</dd>
+            <dt className="text-muted-foreground">SLA</dt><dd>{selected.sla ?? "ok"}</dd>
+          </dl>}
+        </DialogContent>
+      </Dialog>
       <div className="flex items-center justify-between border-b border-border/60 px-4 py-2.5">
         <div className="text-sm font-semibold">Approvals queue</div>
         <Badge variant="secondary">{items.length} pending</Badge>
@@ -346,7 +390,7 @@ export function ApprovalsList({ items }: { items: Approval[] }) {
             >
               SLA {a.sla ?? "ok"}
             </Badge>
-            <Button size="sm" variant="outline" className="h-7 px-2 text-xs">
+            <Button size="sm" variant="outline" className="h-7 px-2 text-xs" aria-label={`Review ${a.title}`} onClick={() => setSelected(a)}>
               Review
             </Button>
           </li>
@@ -408,7 +452,7 @@ export function MiniBarChart({
 export function QuickActions({
   actions,
 }: {
-  actions: { label: string; hint?: string; icon: any }[];
+  actions: { label: string; hint?: string; icon: any; onClick?: () => void }[];
 }) {
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -417,7 +461,11 @@ export function QuickActions({
         return (
           <button
             key={a.label}
-            className="group flex items-center gap-2.5 rounded-lg border border-border/60 bg-card px-3 py-2.5 text-left hover:border-primary/40 hover:shadow-[var(--shadow-elegant)] transition"
+            type="button"
+            onClick={a.onClick}
+            disabled={!a.onClick}
+            title={a.onClick ? undefined : "This workflow is not connected yet."}
+            className="group flex items-center gap-2.5 rounded-lg border border-border/60 bg-card px-3 py-2.5 text-left enabled:hover:border-primary/40 enabled:hover:shadow-[var(--shadow-elegant)] disabled:opacity-60 disabled:cursor-not-allowed transition"
           >
             <div className="grid h-8 w-8 place-items-center rounded-md bg-accent text-accent-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
               <Icon className="h-4 w-4" />

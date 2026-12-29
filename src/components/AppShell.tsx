@@ -3,7 +3,6 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Search, Command, LogOut, Bell, Check } from "lucide-react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
-import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,9 +14,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { modules } from "@/lib/modules";
 import { useAuth, type AppRole } from "@/lib/auth";
 import { roleConfigs } from "@/lib/role-config";
+import { moduleForPath } from "@/lib/module-resolver";
+import { ModuleNavigator } from "./ModuleNavigator";
+import { ui, UI_EVENTS } from "@/lib/ui-bus";
+import { usePermissions } from "@/lib/use-permissions";
+import { toast } from "sonner";
 
 const roleOptions: { label: string; role: AppRole }[] = [
   { label: "Super Admin", role: "super_admin" },
@@ -34,9 +37,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const roleConfig = roleConfigs[primaryRole];
   const RoleIcon = roleConfig.icon;
-  const current = modules.find(
-    (m) => pathname === m.url || pathname.startsWith(m.url + "/"),
-  );
+  const current = moduleForPath(pathname);
+  const { canAccessModule } = usePermissions();
 
   // Hydrate sidebar open state from cookie so it persists across reloads/nav.
   const [open, setOpen] = useState<boolean>(true);
@@ -47,6 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <SidebarProvider open={open} onOpenChange={setOpen}>
+      <ModuleNavigator />
       <div className="flex min-h-screen w-full bg-background">
         <AppSidebar />
         <div className="flex flex-1 flex-col min-w-0">
@@ -67,10 +70,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             <div className="relative ml-auto hidden md:block w-72">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Search modules…"
-                className="pl-9 pr-12 h-9 bg-muted/40"
-              />
+              <Button variant="outline" className="w-full justify-start pl-9 pr-12 h-9 bg-muted/40 text-muted-foreground font-normal" onClick={() => ui.emit(UI_EVENTS.openCommand)}>Search modules…</Button>
               <kbd className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded border border-border bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground">
                 <Command className="h-3 w-3" />K
               </kbd>
@@ -106,7 +106,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <Button variant="ghost" size="icon" aria-label="Notifications">
+            <Button variant="ghost" size="icon" aria-label="Notifications" onClick={() => {
+              if (canAccessModule("/notifications")) void navigate({ to: "/notifications" as never });
+              else toast.error("Notifications are not available to your current role.");
+            }}>
               <Bell className="h-4 w-4" />
             </Button>
 

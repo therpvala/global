@@ -50,6 +50,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { KpiStrip, type Kpi } from "@/components/enterprise";
 import { useAuth } from "@/lib/auth";
+import { saveThenReset } from "@/lib/form-submit";
 import { AmsGamification } from "@/components/specialty/AmsGamification";
 import { suggestTicketTriage, type TriageSuggestion } from "@/lib/ams/ai-triage.functions";
 import { Sparkles, Check, X } from "lucide-react";
@@ -446,7 +447,7 @@ export function AmsManager() {
         open={createOpen}
         onOpenChange={setCreateOpen}
         pending={mCreate.isPending}
-        onSubmit={(v) => mCreate.mutate(v)}
+        onSubmit={(v) => mCreate.mutateAsync(v)}
       />
 
       <TicketDetail
@@ -482,7 +483,7 @@ function CreateTicketDialog({
     department?: string;
     team?: string;
     submit?: boolean;
-  }) => void;
+  }) => Promise<unknown>;
 }) {
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
@@ -507,12 +508,13 @@ function CreateTicketDialog({
     toast.success("AI suggestion applied — review before saving");
   };
 
-  const submit = (asDraft: boolean) => {
+  const submit = async (asDraft: boolean) => {
     if (!subject.trim()) {
       toast.error("Subject is required");
       return;
     }
-    onSubmit({
+    try {
+      await saveThenReset(() => onSubmit({
       subject,
       description: description || undefined,
       product: product || undefined,
@@ -520,7 +522,7 @@ function CreateTicketDialog({
       department: department || undefined,
       priority,
       submit: !asDraft,
-    });
+      }), () => {
     setSubject("");
     setDescription("");
     setProduct("");
@@ -529,6 +531,10 @@ function CreateTicketDialog({
     setPriority("medium");
     setSuggestion(null);
     setTriageError(null);
+      });
+    } catch {
+      // The mutation displays the save error; preserve every field for retry.
+    }
   };
 
   return (

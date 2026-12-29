@@ -55,9 +55,14 @@ export function AccessDenied({ permission, label }: { permission: string; label?
             <Button asChild size="sm">
               <Link to="/">Back to dashboard</Link>
             </Button>
-            <Button asChild size="sm" variant="outline">
-              <Link to={"/roles" as never}>Request access</Link>
-            </Button>
+            <Button size="sm" variant="outline" onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(`Please grant access to ${label ?? "this workspace"}. Required permission: ${permission}.`);
+                toast.success("Access request copied", { description: "Send it to your administrator. No request has been submitted automatically." });
+              } catch {
+                toast.error("Could not copy the request", { description: `Ask your administrator for ${permission}.` });
+              }
+            }}>Copy access request</Button>
           </div>
         </CardContent>
       </Card>
